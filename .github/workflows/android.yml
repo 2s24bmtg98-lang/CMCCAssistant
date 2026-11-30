@@ -22,6 +22,25 @@ jobs:
         run: |
           unzip -o CMCCAssistant_V0.2.3_source.zip -d extracted
           ls extracted/CMCCAssistant
+      - name: Fix JVM target mismatch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("extracted/CMCCAssistant/app/build.gradle.kts")
+          s = p.read_text()
+          block = """    compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+          kotlinOptions {
+              jvmTarget = "17"
+          }
+          """
+          if "compileOptions" not in s:
+              s = s.replace("android {\n", "android {\n" + block, 1)
+              p.write_text(s)
+          print(p.read_text())
+          PY
       - name: Build APK
         working-directory: extracted/CMCCAssistant
         run: gradle assembleDebug --stacktrace
